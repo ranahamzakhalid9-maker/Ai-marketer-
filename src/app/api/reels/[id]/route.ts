@@ -9,7 +9,7 @@ import { getProfile } from "@/lib/business";
 import { reviewScript } from "@/lib/ai/agents/script";
 import { getAutomationSettings, assertBudget } from "@/lib/usage";
 import { nextSlots } from "@/lib/scheduler";
-import { adminStorage } from "@/lib/firebase/admin";
+import { listObjects, removeObjects } from "@/lib/object-store";
 import { audit } from "@/lib/audit";
 import { apiError } from "@/lib/http";
 
@@ -117,8 +117,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       }
       case "delete": {
         if (busy) return fail(409, `Cannot delete while ${reel.status}.`);
-        const [files] = await adminStorage().bucket().getFiles({ prefix: `workspaces/${wid}/generated/${id}/` });
-        await Promise.all(files.map((f) => f.delete({ ignoreNotFound: true })));
+        await removeObjects(await listObjects(`workspaces/${wid}/generated/${id}`));
         await reelsCol(wid).doc(id).delete();
         return NextResponse.json({ ok: true });
       }

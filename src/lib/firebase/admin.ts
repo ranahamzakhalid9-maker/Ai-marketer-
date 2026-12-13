@@ -2,7 +2,6 @@ import "server-only";
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { getStorage } from "firebase-admin/storage";
 import { requireEnv } from "@/lib/env";
 
 function adminApp(): App {
@@ -15,7 +14,6 @@ function adminApp(): App {
       clientEmail: env.FIREBASE_CLIENT_EMAIL,
       privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
     }),
-    storageBucket: process.env.FIREBASE_STORAGE_BUCKET || undefined,
   });
 }
 
@@ -25,4 +23,3 @@ export const adminDb = () => {
   db.settings({ ignoreUndefinedProperties: true });
   return db;
 };
-export const adminStorage = () => getStorage(adminApp());

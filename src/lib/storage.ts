@@ -1,20 +1,12 @@
 import "server-only";
 import { writeFile } from "node:fs/promises";
-import { adminStorage } from "@/lib/firebase/admin";
+import { getObjectToFile, putFile, putObject, signedReadUrl } from "@/lib/object-store";
 
 export const generatedPath = (wid: string, reelId: string, name: string) => `workspaces/${wid}/generated/${reelId}/${name}`;
 
-export async function uploadFile(localPath: string, destPath: string, contentType: string) {
-  await adminStorage().bucket().upload(localPath, { destination: destPath, metadata: { contentType, cacheControl: "private, max-age=3600" } });
-}
-
-export async function uploadBuffer(buf: Buffer, destPath: string, contentType: string) {
-  await adminStorage().bucket().file(destPath).save(buf, { contentType, resumable: false });
-}
-
-export async function downloadStorage(path: string, localPath: string) {
-  await adminStorage().bucket().file(path).download({ destination: localPath });
-}
+export const uploadFile = (localPath: string, destPath: string, contentType: string) => putFile(localPath, destPath, contentType);
+export const uploadBuffer = (buf: Buffer, destPath: string, contentType: string) => putObject(destPath, buf, contentType);
+export const downloadStorage = (path: string, localPath: string) => getObjectToFile(path, localPath);
 
 export async function downloadUrl(url: string, localPath: string, maxBytes = 300 * 1024 * 1024) {
   const res = await fetch(url);
@@ -25,7 +17,4 @@ export async function downloadUrl(url: string, localPath: string, maxBytes = 300
 }
 
 /** Time-limited public URL. Instagram's servers fetch the video from this URL while publishing. */
-export async function signedRead(path: string, hours = 24) {
-  const [url] = await adminStorage().bucket().file(path).getSignedUrl({ version: "v4", action: "read", expires: Date.now() + hours * 3600_000 });
-  return url;
-}
+export const signedRead = (path: string, hours = 24) => signedReadUrl(path, hours * 3600);

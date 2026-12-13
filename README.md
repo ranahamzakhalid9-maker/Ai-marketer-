@@ -3,7 +3,7 @@
 Autonomous AI marketing department for Instagram Reels. **Status: Phases 1–9 implemented.** Every screen reads real data and shows honest empty states or exact errors when something is not configured. Nothing is simulated: no fake Instagram connection, no pretend video.
 
 ## Stack
-Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · Framer Motion · Firebase Auth + Firestore + Storage · Inngest (durable background jobs, retries, idempotency).
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · Framer Motion · Firebase Auth + Firestore, Supabase Storage (free) · Inngest (durable background jobs, retries, idempotency).
 
 ## Architecture
 - **Tenant isolation:** all user data lives under `workspaces/{workspaceId}/...`. Firestore rules (`firestore.rules`) allow a user to *read* only their own tree and deny *all* client writes. Every write goes through server routes using the Admin SDK, so the browser cannot forge audit logs, connection state or publishing records.
@@ -28,7 +28,7 @@ Requested scopes: `instagram_business_basic`, `instagram_business_content_publis
 
 ## Setup
 1. `cp .env.example .env.local` and fill it in (below), then `npm install`.
-2. **Firebase:** create a project, enable Email/Password and Google sign-in, create Firestore and Storage. Project settings → Service accounts → generate key → copy `project_id`, `client_email`, `private_key` into `FIREBASE_*`. Add the web app config to `NEXT_PUBLIC_FIREBASE_*`. Deploy rules: `firebase deploy --only firestore:rules,firestore:indexes,storage`.
+2. **Firebase:** create a project, enable Email/Password and Google sign-in, create Firestore (Storage is not needed: files use Supabase, see Deployment). Project settings → Service accounts → generate key → copy `project_id`, `client_email`, `private_key` into `FIREBASE_*`. Add the web app config to `NEXT_PUBLIC_FIREBASE_*`. Deploy rules: `firebase deploy --only firestore:rules,firestore:indexes`.
 3. **Encryption key:** `openssl rand -base64 32` → `TOKEN_ENCRYPTION_KEY`. Losing it makes stored tokens unreadable (users must reconnect), so back it up.
 4. **Meta:** developers.facebook.com → create an app → add *Instagram API with Instagram Login*. Copy the **Instagram app** ID/secret (not the Facebook app ID) into `INSTAGRAM_APP_ID/SECRET`. Register these URLs:
    - OAuth redirect: `{APP_URL}/api/instagram/callback`
@@ -85,7 +85,7 @@ docker run -p 8080:8080 --env-file .env.production ai-marketing-manager
 ```
 Then sync the app in the Inngest dashboard to `{APP_URL}/api/inngest`.
 
-**Storage CORS** (required for browser uploads): create `cors.json` with your origin, methods `PUT`, `GET`, header `Content-Type`, then `gsutil cors set cors.json gs://YOUR_BUCKET`.
+**File storage (free): Supabase.** Firebase Storage now needs a paid Blaze plan, so files live in Supabase Storage. Create a free project at supabase.com, then Storage -> New bucket named `reels` (keep it **private**). Put Project URL and the `service_role` key (Project Settings -> API, server only, never in the browser) into `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Free plan limit: 50 MB per file, 1 GB total.
 
 **Firestore indexes:** `firebase deploy --only firestore:indexes` (includes the collection-group flags the schedulers query).
 

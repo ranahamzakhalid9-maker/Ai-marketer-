@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { assertSameOrigin, getUserOrNull } from "@/lib/auth/session";
 import { ASSET_KINDS, assetsCol, createUploadUrl, validateUpload, type AssetDoc } from "@/lib/assets";
-import { adminStorage } from "@/lib/firebase/admin";
+import { objectExists, removeObjects } from "@/lib/object-store";
 import { audit } from "@/lib/audit";
 import { apiError } from "@/lib/http";
 
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     const b = finish.parse(json);
     if (!b.path.startsWith(`workspaces/${wid}/brand/`)) return NextResponse.json({ error: "Invalid path" }, { status: 400 });
     if (b.kind === "music" && !b.licenseConfirmed) return NextResponse.json({ error: "Confirm that you own or have licensed this music before adding it." }, { status: 400 });
-    const [exists] = await adminStorage().bucket().file(b.path).exists();
+    const exists = await objectExists(b.path);
     if (!exists) return NextResponse.json({ error: "Upload did not complete. Please try again." }, { status: 400 });
     const doc: AssetDoc = { kind: b.kind, name: b.name, path: b.path, contentType: b.contentType, size: b.size, licenseConfirmed: b.licenseConfirmed, createdAt: Date.now() };
     const ref = await assetsCol(wid).add(doc);
@@ -57,7 +57,7 @@ export async function DELETE(req: Request) {
     const ref = assetsCol(user.workspaceId).doc(id);
     const snap = await ref.get();
     if (!snap.exists) return NextResponse.json({ ok: true });
-    await adminStorage().bucket().file((snap.data() as AssetDoc).path).delete({ ignoreNotFound: true });
+    await removeObjects([(snap.data() as AssetDoc).path]);
     await ref.delete();
     return NextResponse.json({ ok: true });
   } catch (err) {

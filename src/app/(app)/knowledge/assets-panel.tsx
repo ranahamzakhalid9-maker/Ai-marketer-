@@ -36,7 +36,7 @@ export function AssetsPanel({ assets }: { assets: A[] }) {
       const s = await post({ step: "start", kind, name: file.name, contentType, size: file.size });
       const sj = (await s.json()) as { error?: string; url?: string; path?: string };
       if (!s.ok || !sj.url) throw new Error(sj.error ?? "Could not start upload");
-      const put = await fetch(sj.url, { method: "PUT", headers: { "content-type": contentType }, body: file });
+      const put = await fetch(sj.url, { method: "PUT", headers: { "content-type": contentType, "x-upsert": "true" }, body: file });
       if (!put.ok) throw new Error(`Storage rejected the upload (HTTP ${put.status}). Check the bucket CORS settings in the README.`);
       const f = await post({ step: "finish", kind, name: file.name, path: sj.path, contentType, size: file.size, licenseConfirmed: kind === "music" ? license : undefined });
       const fj = (await f.json()) as { error?: string };
