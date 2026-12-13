@@ -102,3 +102,6 @@ Then sync the app in the Inngest dashboard to `{APP_URL}/api/inngest`.
 ## Verified in this build
 - `tsc --noEmit` clean, `next build` passes, 42 unit tests pass: encryption and tenant binding, signed_request verification, compliance rules, reel file spec, **real ffmpeg assembly** (output validated and visually inspected), performance maths, scheduler (timezones, DST, caps), profile merge and contact authorisation, webhook SSRF checks.
 - Smoke test: protected routes redirect to login, mutating routes reject unauthenticated and cross-origin requests, missing config yields explicit errors.
+
+## Android APK
+The APK is a thin Capacitor shell that opens your **deployed** web app (the server, ffmpeg and secrets stay on your host). Deploy the app first, then on GitHub: **Actions → Build Android APK → Run workflow**, enter your https `APP_URL`, and download `app-debug.apk` from the run's artifacts. It is a debug-signed APK for installing on your own phone; a Play Store release needs a signing key. Email/password sign-in is the safest inside the app; Google sign-in popups can be blocked by WebViews.

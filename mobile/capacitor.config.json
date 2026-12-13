@@ -1,0 +1,10 @@
+{
+  "appId": "com.aimarketingmanager.app",
+  "appName": "AI Marketing Manager",
+  "webDir": "www",
+  "server": {
+    "url": "https://REPLACED_BY_BUILD",
+    "cleartext": false,
+    "allowNavigation": ["*.instagram.com", "*.facebook.com", "*.firebaseapp.com", "accounts.google.com"]
+  }
+}
