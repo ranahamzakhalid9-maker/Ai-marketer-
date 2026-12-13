@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(workspaceId) {
+      return request.auth != null && request.auth.uid == workspaceId;
+    }
+
+    // Tenant isolation: a user can only read their own workspace tree.
+    // ALL writes go through server API routes (Admin SDK bypasses rules), so the
+    // browser can never forge audit logs, publishing records or connection state.
+    match /workspaces/{workspaceId} {
+      allow read: if isOwner(workspaceId);
+      allow write: if false;
+
+      match /{path=**} {
+        allow read: if isOwner(workspaceId);
+        allow write: if false;
+      }
+    }
+
+    // Encrypted tokens and OAuth state: never readable or writable from a client.
+    match /instagramConnections/{id} { allow read, write: if false; }
+    match /oauthStates/{id}          { allow read, write: if false; }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
